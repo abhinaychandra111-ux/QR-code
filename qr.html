@@ -1,0 +1,141 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Simple Online QR Code Generator</title>
+
+  <!-- Linking external CSS -->
+  <link rel="stylesheet" href="qr.css">
+</head>
+
+<body>
+  <div class="card">
+    <h1>QR Code Generator</h1>
+    <div class="small">Create a QR for URL, text, or phone number — customize size, colors, and download as PNG.</div>
+
+    <label>Type</label>
+    <select id="type">
+      <option value="url">URL</option>
+      <option value="text">Plain text</option>
+      <option value="tel">Phone number</option>
+    </select>
+
+    <label id="payloadLabel">URL or text</label>
+    <input type="text" id="payload" placeholder="https://youtube.com/your-channel">
+
+    <div class="row">
+      <div style="flex:1">
+        <label>Size (px)</label>
+        <input type="number" id="size" value="256" min="64" max="1200">
+      </div>
+      <div style="width:110px">
+        <label>Error correction</label>
+        <select id="ec">
+          <option value="L">L</option>
+          <option value="M" selected>M</option>
+          <option value="Q">Q</option>
+          <option value="H">H</option>
+        </select>
+      </div>
+    </div>
+
+    <label style="margin-top:12px">Colors</label>
+    <div class="controls">
+      <div class="color">
+        <label class="small">Dark</label>
+        <input id="darkColor" type="color" value="#000000">
+      </div>
+      <div class="color">
+        <label class="small">Light</label>
+        <input id="lightColor" type="color" value="#ffffff">
+      </div>
+    </div>
+
+    <div class="row">
+      <button id="generate">Generate QR</button>
+      <button id="download" style="background:#16a34a">Download PNG</button>
+      <button id="reset" style="background:#e2e8f0;color:#0f172a">Reset</button>
+    </div>
+
+    <div class="note">Tip: Use high contrast for best scanning.</div>
+  </div>
+
+  <div id="previewWrap" class="card" style="width:320px;align-items:center">
+    <h1 style="font-size:16px;margin-bottom:6px">Preview</h1>
+    <div id="qrcode"></div>
+    <div class="small">Right-click to save or use Download button.</div>
+  </div>
+
+  <!-- QR Code library -->
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
+
+  <!-- Script -->
+  <script>
+    const qrcodeContainer = document.getElementById('qrcode');
+    let qr = null;
+
+    function clearQRCode() {
+      qrcodeContainer.innerHTML = '';
+    }
+
+    function generate() {
+      const type = document.getElementById('type').value;
+      const payload = document.getElementById('payload').value.trim();
+      const size = parseInt(document.getElementById('size').value);
+      const ec = document.getElementById('ec').value;
+      const dark = document.getElementById('darkColor').value;
+      const light = document.getElementById('lightColor').value;
+
+      if (!payload) return alert("Enter something to generate QR");
+
+      let content = payload;
+      if (type === "tel") {
+        content = "tel:" + payload.replace(/[^+0-9]/g, "");
+      }
+
+      clearQRCode();
+
+      qr = new QRCode(qrcodeContainer, {
+        text: content,
+        width: size,
+        height: size,
+        colorDark: dark,
+        colorLight: light,
+        correctLevel: QRCode.CorrectLevel[ec]
+      });
+    }
+
+    function downloadPNG() {
+      const img = qrcodeContainer.querySelector("img");
+      const canvas = qrcodeContainer.querySelector("canvas");
+
+      if (img) {
+        const a = document.createElement("a");
+        a.href = img.src;
+        a.download = "qrcode.png";
+        a.click();
+      } else if (canvas) {
+        const a = document.createElement("a");
+        a.href = canvas.toDataURL("image/png");
+        a.download = "qrcode.png";
+        a.click();
+      }
+    }
+
+    document.getElementById("generate").onclick = generate;
+    document.getElementById("download").onclick = downloadPNG;
+    document.getElementById("reset").onclick = () => {
+      document.getElementById("payload").value = "";
+      document.getElementById("size").value = 256;
+      document.getElementById("darkColor").value = "#000000";
+      document.getElementById("lightColor").value = "#ffffff";
+      clearQRCode();
+    };
+
+    // Initial sample QR
+    document.getElementById('payload').value = "https://youtube.com/";
+    generate();
+  </script>
+</body>
+</html>
